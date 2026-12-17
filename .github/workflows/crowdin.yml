@@ -17,14 +17,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        id: node
+        uses: actions/setup-node@v6.4.0
         with:
-          node-version: 14
+          node-version: 'lts/*'
       - name: Restore Node.js modules
+        id: cache-node-modules
         uses: actions/cache@v4.2.3
         with:
           path: node_modules
-          key: ${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+          key: ${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
+      - name: Install
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        run: yarn install --frozen-lockfile
       - name: Extract messages
         run: yarn intl:extract
       - name: Synchronize

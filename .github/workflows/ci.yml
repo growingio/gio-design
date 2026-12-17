@@ -10,14 +10,104 @@ on:
       - reopened
 
 jobs:
-  integration:
-    uses: growingio/.github/.github/workflows/ci-nodejs.yml@master
-  # intergration with sonar cloud
+  preparation:
+    name: integration / Preparation
+    outputs:
+      node-version: ${{ steps.node.outputs.node-version }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Setup Node.js
+        id: node
+        uses: actions/setup-node@v6.4.0
+        with:
+          node-version: 'lts/*'
+      - name: Cache node_modules
+        id: cache-node-modules
+        uses: actions/cache@v5
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
+      - name: Install dependencies
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        run: yarn install --frozen-lockfile
+  linting:
+    name: integration / Linting
+    needs: preparation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Setup Node.js
+        id: node
+        uses: actions/setup-node@v6.4.0
+        with:
+          node-version: ${{ needs.preparation.outputs.node-version }}
+      - name: Restore node_modules
+        id: cache-node-modules
+        uses: actions/cache@v5
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
+      - name: Install dependencies
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        run: yarn install --frozen-lockfile
+      - name: StyleLint
+        run: yarn run stylelint
+      - name: ESLint
+        run: yarn run eslint
+  testing:
+    name: integration / Testing
+    needs: preparation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Setup Node.js
+        id: node
+        uses: actions/setup-node@v6.4.0
+        with:
+          node-version: ${{ needs.preparation.outputs.node-version }}
+      - name: Restore node_modules
+        id: cache-node-modules
+        uses: actions/cache@v5
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
+      - name: Install dependencies
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        run: yarn install --frozen-lockfile
+      - name: Unit test
+        run: yarn run test --coverage
+      - name: Archive code coverage results
+        uses: actions/upload-artifact@v7
+        with:
+          name: code-coverage-report
+          path: coverage
+  building:
+    name: integration / Building
+    needs: preparation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Setup Node.js
+        id: node
+        uses: actions/setup-node@v6.4.0
+        with:
+          node-version: ${{ needs.preparation.outputs.node-version }}
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+      - name: Build package
+        run: yarn run build
   sonar:
     name: Sonar scan
     if: ${{ github.actor != 'dependabot[bot]' && !github.event.pull_request.head.repo.fork }}
     needs:
-      - integration
+      - building
+      - linting
+      - testing
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

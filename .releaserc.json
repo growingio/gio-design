@@ -1,7 +1,7 @@
 {
   "branches": [
-    {"name": "+([0-9])?(.{+([0-9]),x}).x-stable", "prerelease": false },
-    {"name": "master", "prerelease": false }
+    {"name": "master", "prerelease": false},
+    {"name": "+([0-9])?(.{+([0-9]),x}).x-stable", "range": "${name.replace(/-stable$/, '')}"}
   ],
   "plugins": [
     "@semantic-release/commit-analyzer",
