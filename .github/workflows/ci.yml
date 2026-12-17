@@ -9,6 +9,9 @@ on:
       - synchronize
       - reopened
 
+permissions:
+  contents: read
+
 jobs:
   preparation:
     name: integration / Preparation
