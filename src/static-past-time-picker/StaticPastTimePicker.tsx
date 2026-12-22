@@ -20,6 +20,7 @@ function StaticPastTimePicker({
   quickOptionsFilter,
   onRangeSelect,
   NotAvailableToday,
+  maxIncludeTodayDays,
   ...rest
 }: StaticPastTimePickerProps) {
   const parseMode = (currentRange: string | undefined) => parseTimeMode(currentRange, quickOptionsFilter);
@@ -93,6 +94,7 @@ function StaticPastTimePicker({
       timeRange: currentMode === originMode ? currentRange : undefined,
       onSelect: handleOnSelect,
       onCancel,
+      maxIncludeTodayDays,
     };
     switch (currentMode) {
       case 'quick':

@@ -1,5 +1,5 @@
 import has from 'lodash/has';
-import { sub } from 'date-fns';
+import { differenceInDays, isValid, startOfDay, sub } from 'date-fns';
 import momentTZ from 'moment-timezone';
 import moment from 'moment';
 import { TimeMode } from './interfaces';
@@ -200,6 +200,36 @@ export const parseQuickDate = (timeRange: string | undefined): [Date | undefined
     ];
   }
   return [undefined, undefined];
+};
+
+export const isMaxIncludeTodayDaysEnabled = (maxDays?: number): maxDays is number =>
+  typeof maxDays === 'number' && Number.isInteger(maxDays) && maxDays > 0;
+
+export const getRangeSpanDays = (start?: Date, end?: Date) => {
+  if (!start || !end || !isValid(start) || !isValid(end)) {
+    return 0;
+  }
+  return differenceInDays(startOfDay(end), startOfDay(start)) + 1;
+};
+
+export const isRangeIncludeToday = (end?: Date) =>
+  !!end && isValid(end) && startOfDay(end).getTime() >= startOfTodayInTimezone().getTime();
+
+export const isIncludeTodayRangeOverLimit = (start?: Date, end?: Date, maxDays?: number) =>
+  isMaxIncludeTodayDaysEnabled(maxDays) && isRangeIncludeToday(end) && getRangeSpanDays(start, end) > maxDays;
+
+export const getQuickOptionDateRange = (value: string): [Date | undefined, Date | undefined] => {
+  if (!value) {
+    return [undefined, undefined];
+  }
+  const items = value.split(':');
+  if (items[0] === 'hour' && items.length === 2) {
+    const times = items[1].split(',').map((str) => parseInt(str, 10));
+    const end = new Date();
+    const start = sub(end, { hours: times[0] - times[1] });
+    return [start, end];
+  }
+  return parseQuickDate(value);
 };
 
 export const parseFixedMode = (timeRange: string | undefined) => {

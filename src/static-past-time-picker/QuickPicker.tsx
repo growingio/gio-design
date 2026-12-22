@@ -6,6 +6,15 @@ import SelectList, { OptionProps as Option } from '../list';
 import { QuickPickerProps } from './interfaces';
 import { experimentalQuickOptions } from './constant';
 import defaultLocaleText from './locales/zh-CN';
+import { getQuickOptionDateRange, isIncludeTodayRangeOverLimit } from './utils';
+
+const isIncludeTodayQuickOptionOverLimit = (value: string | number | undefined, maxDays?: number) => {
+  if (value === undefined || value === null || value === '') {
+    return false;
+  }
+  const [start, end] = getQuickOptionDateRange(String(value));
+  return isIncludeTodayRangeOverLimit(start, end, maxDays);
+};
 
 function QuickPicker({
   options: optionsParams,
@@ -15,6 +24,7 @@ function QuickPicker({
   timeRange,
   experimental,
   NotAvailableToday,
+  maxIncludeTodayDays,
   ...rest
 }: QuickPickerProps) {
   const [currentValue, setCurrentValue] = useState(timeRange);
@@ -37,10 +47,18 @@ function QuickPicker({
     if (NotAvailableToday) {
       options = options.filter((o: any) => o.value !== 'day:1,0');
     }
-    return options;
+    return options.map((o) => ({
+      ...o,
+      disabled: o.disabled || isIncludeTodayQuickOptionOverLimit(o.value, maxIncludeTodayDays),
+    }));
   };
 
   const options = experimental ? [...optionsParams, ...experimentalQuickOptions(localeText)] : optionsParams;
+  const includeTodayDisabledByMax = isIncludeTodayQuickOptionOverLimit(
+    currentValue?.replace(/-lt-today/, ''),
+    maxIncludeTodayDays
+  );
+  const currentOptionDisabled = isIncludeTodayQuickOptionOverLimit(currentValue, maxIncludeTodayDays);
   const handleOnSelect = (selectedValue: string) => {
     setCurrentValue(selectedValue);
   };
@@ -50,7 +68,8 @@ function QuickPicker({
   };
 
   const handleOk = () => {
-    onSelect(toToday ? (currentValue?.replace(/-lt-today/, '') as string) : (currentValue as string));
+    const shouldIncludeToday = toToday && !includeTodayDisabledByMax;
+    onSelect(shouldIncludeToday ? (currentValue?.replace(/-lt-today/, '') as string) : (currentValue as string));
   };
 
   const handleCancel = () => {
@@ -61,9 +80,9 @@ function QuickPicker({
   useEffect(() => {
     if (experimental && ['year:1,0', 'quarter:1,0', 'month:1,0', 'week:1,0'].includes(currentValue as string)) {
       setCurrentValue(`${currentValue && currentValue.split(':')[0]}-lt-today:1,0` as string);
-      setToToday(true);
+      setToToday(!isIncludeTodayQuickOptionOverLimit(currentValue as string, maxIncludeTodayDays));
     }
-  }, [currentValue, experimental, toToday]);
+  }, [currentValue, experimental, maxIncludeTodayDays]);
 
   return (
     <div data-testid="quick-picker" className={prefixCls} {...rest}>
@@ -87,7 +106,11 @@ function QuickPicker({
             'month:1,0',
             'week:1,0',
           ].includes(currentValue as string) && (
-            <Checkbox checked={toToday} onChange={handleOnTodayCheck} disabled={NotAvailableToday}>
+            <Checkbox
+              checked={toToday && !includeTodayDisabledByMax}
+              onChange={handleOnTodayCheck}
+              disabled={NotAvailableToday || includeTodayDisabledByMax}
+            >
               {includeToday}
             </Checkbox>
           )}
@@ -95,7 +118,7 @@ function QuickPicker({
           <Button type="secondary" size="small" onClick={handleCancel}>
             {closeText}
           </Button>
-          <Button type="primary" size="small" onClick={handleOk} disabled={!currentValue}>
+          <Button type="primary" size="small" onClick={handleOk} disabled={!currentValue || currentOptionDisabled}>
             {okText}
           </Button>
         </div>

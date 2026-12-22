@@ -7,7 +7,7 @@ import DatePicker from '../static-date-picker';
 import InnerRangePanel from './InnerRangePanel';
 import { RangePickerProps } from './interfaces';
 import { DATE_FORMAT } from './constant';
-import { parseStartAndEndDate } from './utils';
+import { isIncludeTodayRangeOverLimit, parseStartAndEndDate, startOfTodayInTimezone } from './utils';
 import defaultLocale from './locales/zh-CN';
 
 function SinceRangePicker({
@@ -17,6 +17,7 @@ function SinceRangePicker({
   onCancel,
   experimental,
   NotAvailableToday,
+  maxIncludeTodayDays,
   ...rest
 }: RangePickerProps) {
   const endDateKeys = [!NotAvailableToday ? 'today' : undefined, experimental ? 'yesterday' : undefined];
@@ -38,6 +39,9 @@ function SinceRangePicker({
     yesterday: toYesterdayText,
   };
 
+  const isToToday = endKey !== 'yesterday';
+  const todayPathOverLimit = isIncludeTodayRangeOverLimit(startDate, startOfTodayInTimezone(), maxIncludeTodayDays);
+
   const renderHeader = () => {
     const startDateString = startDate ? parseFnsTimeZone(startDate, DATE_FORMAT) : startDayText;
     return (
@@ -54,7 +58,7 @@ function SinceRangePicker({
             {endDateKeys.map(
               (o: string) =>
                 o && (
-                  <SwitchGroup.Item key={o} value={o}>
+                  <SwitchGroup.Item key={o} value={o} disabled={o === 'today' && todayPathOverLimit}>
                     {END_DATE_MAPPING[o]}
                   </SwitchGroup.Item>
                 )
@@ -64,12 +68,14 @@ function SinceRangePicker({
       </>
     );
   };
+
   const handleDisabledDate = useCallback(
     (current: Date) =>
       disabledDate?.(current) ||
       isAfter(current, endKey === 'yesterday' ? startOfYesterday() : startOfToday()) ||
-      isEqual(current, endKey === 'yesterday' ? startOfYesterday() : startOfToday()),
-    [endKey, disabledDate]
+      isEqual(current, endKey === 'yesterday' ? startOfYesterday() : startOfToday()) ||
+      (isToToday && isIncludeTodayRangeOverLimit(current, startOfTodayInTimezone(), maxIncludeTodayDays)),
+    [endKey, isToToday, disabledDate, maxIncludeTodayDays]
   );
 
   const handleOnOK = () => {
@@ -77,7 +83,7 @@ function SinceRangePicker({
   };
   return (
     <InnerRangePanel
-      disableOK={!isValid(startDate)}
+      disableOK={!isValid(startDate) || (isToToday && todayPathOverLimit)}
       header={renderHeader()}
       body={<DatePicker disabledDate={handleDisabledDate} value={startDate} onSelect={setStartDate} />}
       onCancel={onCancel}

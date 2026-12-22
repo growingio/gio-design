@@ -86,6 +86,12 @@ Experiment.args = {
   experimental: true,
 };
 
+export const MaxIncludeTodayDays = Template.bind({});
+MaxIncludeTodayDays.args = {
+  maxIncludeTodayDays: 7,
+  experimental: true,
+};
+
 export const Disabled = Template.bind({});
 Disabled.args = {
   disabled: true,

@@ -103,6 +103,11 @@ export default function DatePickerPage() {
       <Canvas>
         <Story id="upgraded-pasttimepicker--show-abs-date" />
       </Canvas>
+      <Subheading>包含今日最大跨度</Subheading>
+      <p>传入正整数后，若包含今日的区间跨度超过上限，将禁用所有可选中包含今日的途径。</p>
+      <Canvas>
+        <Story id="upgraded-pasttimepicker--max-include-today-days" />
+      </Canvas>
       <Heading>{formatMessage({ defaultMessage: '参数说明' })}</Heading>
       <ArgsTable of={PastTimePicker} />
     </>

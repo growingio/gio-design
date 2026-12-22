@@ -50,7 +50,7 @@ function StaticDateRangePicker({
           disabledDate={(currentDate: Date) => {
             const isBeforeStartDate =
               selectedValue && selectedValue[0] && !selectedValue[1] ? isBefore(exportDateToZonedDate(currentDate), selectedValue[0]) : false;
-            const isDisabledDate = disabledDate ? disabledDate(currentDate) : false;
+            const isDisabledDate = disabledDate ? disabledDate(currentDate, dateIndex) : false;
             return isBeforeStartDate || isDisabledDate;
           }}
           onPanelChange={(currentValue: Date) => {

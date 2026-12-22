@@ -6,11 +6,17 @@ import Button from '../button';
 import Input from '../input';
 import { RelativeRangeHeaderProps } from './interfaces';
 import defaultLocale from './locales/zh-CN';
+import { isMaxIncludeTodayDaysEnabled } from './utils';
 
 const convertDateToDays = (date: Date | undefined, defaultValue: number) =>
   date ? differenceInDays(startOfToday(), startOfDay(date)) : defaultValue;
 
-function RelativeRangeHeader({ dateRange, onRangeChange, onModeChange }: RelativeRangeHeaderProps) {
+function RelativeRangeHeader({
+  dateRange,
+  onRangeChange,
+  onModeChange,
+  maxIncludeTodayDays,
+}: RelativeRangeHeaderProps) {
   const [startDays, setStartDays] = React.useState<number>(convertDateToDays(dateRange[0], 2));
   const [endDays, setEndDays] = React.useState<number>(convertDateToDays(dateRange[1], 1));
   const [endDaysHidden, setEndDaysHidden] = React.useState(endDays === 1);
@@ -64,43 +70,48 @@ function RelativeRangeHeader({ dateRange, onRangeChange, onModeChange }: Relativ
       </>
     );
   };
-  const renderRange = () => (
-    <>
-      <span className={`${basePrefixCls}__text`}>{lastText}</span>
-      <span data-testid="end-days">
-        <Input.InputNumber
-          min={0}
-          className={`${basePrefixCls}__input-number`}
-          max={startDays - 1}
-          value={endDays}
-          onChange={(e) => {
-            const value = parseInt(e.target.value, 10);
-            if (value && value < startDays) {
-              setRange(startDays as number, value as number);
-            }
-          }}
-          size="small"
-        />
-      </span>
-      <span className={`${basePrefixCls}__text`}>{ToText}</span>
-      <span data-testid="start-days">
-        <Input.InputNumber
-          min={endDays + 1}
-          max={10000}
-          className={`${basePrefixCls}__input-number`}
-          value={startDays + 1}
-          onChange={(e) => {
-            const value = parseInt(e.target.value, 10);
-            if (value && value > endDays) {
-              setRange((value as number) - 1, endDays as number);
-            }
-          }}
-          size="small"
-        />
-      </span>
-      <span className={`${basePrefixCls}__text`}>{dayText}</span>
-    </>
-  );
+  const renderRange = () => {
+    const maxDays = isMaxIncludeTodayDaysEnabled(maxIncludeTodayDays) ? maxIncludeTodayDays : undefined;
+    const todayEndDisabled = maxDays !== undefined && startDays + 1 > maxDays;
+    const startDaysMax = endDays === 0 && maxDays !== undefined ? Math.min(10000, maxDays) : 10000;
+    return (
+      <>
+        <span className={`${basePrefixCls}__text`}>{lastText}</span>
+        <span data-testid="end-days">
+          <Input.InputNumber
+            min={todayEndDisabled ? 1 : 0}
+            className={`${basePrefixCls}__input-number`}
+            max={startDays - 1}
+            value={endDays}
+            onChange={(e) => {
+              const value = parseInt(e.target.value, 10);
+              if (!Number.isNaN(value) && value >= 0 && value < startDays && !(value === 0 && todayEndDisabled)) {
+                setRange(startDays as number, value as number);
+              }
+            }}
+            size="small"
+          />
+        </span>
+        <span className={`${basePrefixCls}__text`}>{ToText}</span>
+        <span data-testid="start-days">
+          <Input.InputNumber
+            min={endDays + 1}
+            max={startDaysMax}
+            className={`${basePrefixCls}__input-number`}
+            value={startDays + 1}
+            onChange={(e) => {
+              const value = parseInt(e.target.value, 10);
+              if (value && value > endDays && !(endDays === 0 && maxDays !== undefined && value > maxDays)) {
+                setRange((value as number) - 1, endDays as number);
+              }
+            }}
+            size="small"
+          />
+        </span>
+        <span className={`${basePrefixCls}__text`}>{dayText}</span>
+      </>
+    );
+  };
 
   React.useEffect(() => {
     const currentEndDays = convertDateToDays(dateRange[1], 1);

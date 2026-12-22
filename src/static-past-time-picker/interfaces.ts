@@ -40,6 +40,10 @@ interface PickerProps extends ExperimentProps, Pick<StaticDatePickerProps, 'disa
    */
   onSelect: (timeRange: string) => void;
   onRangeSelect?: (dates: [Date, Date], index: number) => void;
+  /**
+   * 包含今日的时间范围最大跨度（天），超过上限时禁用所有可选中包含今日的途径
+   */
+  maxIncludeTodayDays?: number;
 }
 
 export interface StaticPastTimePickerProps extends Omit<PickerProps, 'onSelect'> {
@@ -114,8 +118,13 @@ export interface RelativeRangeHeaderProps extends ExperimentProps, RangePickerIn
    * 结束日期固定模式改变时的回调
    */
   onModeChange: (fixedMode: boolean) => void;
+  /**
+   * 包含今日的时间范围最大跨度（天）
+   */
+  maxIncludeTodayDays?: number;
 }
 
-export interface RelativeRangeBodyProps extends RangePickerInnerProps, Pick<StaticDatePickerProps, 'disabledDate'> {
+export interface RelativeRangeBodyProps extends RangePickerInnerProps {
   fixedMode?: boolean;
+  disabledDate?: (date: Date, index?: number) => boolean;
 }

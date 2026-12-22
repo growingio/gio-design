@@ -1,10 +1,17 @@
 import { CommonProps } from '@gio-design/utils';
 import { Locale } from 'rc-picker/lib/interface';
-import { DatePickerProps } from '../date-picker';
 
 export type StaticDateRangePickerLocale = Omit<Locale, 'locale'>;
 
-export interface StaticDateRangePickerProps extends CommonProps, Pick<DatePickerProps, 'disabledDate'> {
+export interface StaticDateRangePickerProps extends CommonProps {
+  /**
+   * 不可选择的日期
+   *
+   * @param date - 当前日期 `Date`
+   * @param index - 当前待设置日期的索引，只会有 `0` 和 `1`，`number`
+   * @return 当前日期可选择返回 `false`，不可选择返回 `true`
+   */
+  disabledDate?: (date: Date, index?: number) => boolean;
   /**
    * 默认选择的日期
    */
